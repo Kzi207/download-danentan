@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Downloader Pro - Tải Video & Ảnh từ TikTok, YouTube, Instagram, Facebook, Twitter</title>
+    <meta name="description" content="Tải video và ảnh chất lượng cao từ TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion, Twitch. Không watermark, tốc độ nhanh, hoàn toàn miễn phí!">
+    <meta name="keywords" content="tải video, tải ảnh, tiktok downloader, youtube downloader, instagram downloader, facebook downloader, twitter downloader, pinterest downloader, vimeo downloader, dailymotion downloader, twitch downloader, media downloader, video downloader, image downloader">
+    <meta name="author" content="Media Downloader Pro">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="Media Downloader Pro - Tải Video & Ảnh từ Mọi Nền Tảng">
+    <meta property="og:description" content="Tải video và ảnh chất lượng cao từ TikTok, YouTube, Instagram, Facebook, Twitter và nhiều nền tảng khác. Hoàn toàn miễn phí!">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://your-domain.com">
+    <meta property="og:image" content="https://your-domain.com/og-image.jpg">
+    
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Media Downloader Pro - Tải Video & Ảnh từ Mọi Nền Tảng">
+    <meta name="twitter:description" content="Tải video và ảnh chất lượng cao từ TikTok, YouTube, Instagram, Facebook, Twitter và nhiều nền tảng khác. Hoàn toàn miễn phí!">
+    <meta name="twitter:image" content="https://your-domain.com/twitter-image.jpg">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="#" class="logo">
+                <i class="fas fa-download"></i>
+                Media Downloader
+            </a>
+            <nav class="nav">
+                <ul>
+                    <li><a href="#home" class="nav-link active">Trang chủ</a></li>
+                    <li><a href="#features" class="nav-link">Tính năng</a></li>
+                    <li><a href="#how-to-use" class="nav-link">Hướng dẫn</a></li>
+                    <li><a href="#contact" class="nav-link">Liên hệ</a></li>
+                </ul>
+            </nav>
+            
+            <!-- Search Box -->
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Tìm kiếm nền tảng..." class="search-input">
+                    <button id="searchBtn" class="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div id="searchResults" class="search-results"></div>
+            </div>
+            <div class="header-actions">
+                <div class="theme-toggle">
+                    <button id="themeToggle" class="theme-btn">
+                        <i class="fas fa-sun light-icon"></i>
+                        <i class="fas fa-moon dark-icon"></i>
+                    </button>
+                </div>
+                
+                <!-- User Avatar -->
+                <div class="user-avatar" id="userAvatar">
+                    <div class="avatar-circle">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="avatar-menu" id="avatarMenu">
+                        <div class="avatar-menu-header">
+                            <div class="avatar-large">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="user-info">
+                                <h4>Khách</h4>
+                                <p>Chưa đăng nhập</p>
+                            </div>
+                        </div>
+                        <div class="avatar-menu-actions">
+                            <button class="menu-action" onclick="showLoginModal()">
+                                <i class="fas fa-sign-in-alt"></i>
+                                Đăng nhập
+                            </button>
+                            <button class="menu-action" onclick="showRegisterModal()">
+                                <i class="fas fa-user-plus"></i>
+                                Đăng ký
+                            </button>
+                            <button class="menu-action" onclick="showSettingsModal()">
+                                <i class="fas fa-cog"></i>
+                                Cài đặt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="hero">
+            <div class="hero-content">
+                <h1>🎬 Media Downloader Pro</h1>
+                <p class="hero-subtitle">Tải video và ảnh chất lượng cao từ mọi nền tảng mạng xã hội</p>
+                
+                <!-- Platform Icons -->
+                <div class="platforms-showcase">
+                    <div class="platform-item" data-platform="tiktok">
+                        <i class="fab fa-tiktok"></i>
+                        <span>TikTok</span>
+                    </div>
+                    <div class="platform-item" data-platform="youtube">
+                        <i class="fab fa-youtube"></i>
+                        <span>YouTube</span>
+                    </div>
+                    <div class="platform-item" data-platform="instagram">
+                        <i class="fab fa-instagram"></i>
+                        <span>Instagram</span>
+                    </div>
+                    <div class="platform-item" data-platform="facebook">
+                        <i class="fab fa-facebook"></i>
+                        <span>Facebook</span>
+                    </div>
+                    <div class="platform-item" data-platform="twitter">
+                        <i class="fab fa-twitter"></i>
+                        <span>Twitter</span>
+                    </div>
+                    <div class="platform-item" data-platform="pinterest">
+                        <i class="fab fa-pinterest"></i>
+                        <span>Pinterest</span>
+                    </div>
+                    <div class="platform-item" data-platform="vimeo">
+                        <i class="fab fa-vimeo"></i>
+                        <span>Vimeo</span>
+                    </div>
+                    <div class="platform-item" data-platform="twitch">
+                        <i class="fab fa-twitch"></i>
+                        <span>Twitch</span>
+                    </div>
+                </div>
+                
+                <div class="download-form">
+                    <div class="input-group">
+                        <div class="url-input-container">
+                            <input type="url" id="videoUrl" class="url-input" placeholder="Dán URL video/ảnh từ bất kỳ nền tảng nào..." required>
+                            <div class="url-input-icon">
+                                <i class="fas fa-link"></i>
+                            </div>
+                        </div>
+                        <button id="downloadBtn" class="download-btn">
+                            <i class="fas fa-download"></i>
+                            <span>Tải Media</span>
+                            <div class="btn-shine"></div>
+                        </button>
+                    </div>
+                    
+                    <!-- Platform Detection -->
+                    <div id="platformDetection" class="platform-detection" style="display: none;">
+                        <div class="detected-platform">
+                            <i class="platform-icon"></i>
+                            <span class="platform-name"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Kết quả hiển thị bên dưới -->
+                    <div id="resultSection" class="result-section" style="display: none;">
+                        <div id="resultContent"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="features">
+            <h2>🚀 Tính năng nổi bật</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-globe"></i>
+                    </div>
+                    <h3>Đa Nền Tảng</h3>
+                    <p>Hỗ trợ TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion, Twitch</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h3>Video Chất Lượng Cao</h3>
+                    <p>Tải video MP4 720p không watermark từ mọi nền tảng</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h3>Ảnh Độ Phân Giải Cao</h3>
+                    <p>Tải ảnh với độ phân giải cao nhất có sẵn</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-music"></i>
+                    </div>
+                    <h3>Trích Xuất Audio</h3>
+                    <p>Chuyển đổi video thành MP3 chất lượng cao</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Responsive Design</h3>
+                    <p>Giao diện tối ưu cho mọi thiết bị</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3>Tốc Độ Nhanh</h3>
+                    <p>Tải xuống nhanh chóng với công nghệ hiện đại</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>An Toàn & Bảo Mật</h3>
+                    <p>Không lưu trữ dữ liệu, bảo mật tuyệt đối</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-gift"></i>
+                    </div>
+                    <h3>Hoàn Toàn Miễn Phí</h3>
+                    <p>Sử dụng không giới hạn, không cần đăng ký</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="how-to-use" class="how-to-use">
+            <h2>📖 Hướng dẫn sử dụng</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h4>Copy URL</h4>
+                    <p>Sao chép link video/ảnh từ TikTok hoặc YouTube</p>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h4>Dán vào ô input</h4>
+                    <p>Dán URL vào ô "Nhập URL video/ảnh" và nhấn "Tải Media"</p>
+                </div>
+                
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h4>Xem Preview & Tải</h4>
+                    <p>Xem video preview và chọn định dạng MP4 hoặc MP3</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="contact">
+            <h2>📞 Liên hệ hỗ trợ</h2>
+            <div class="contact-info">
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <span>admin@kzii.site</span>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <span>0329934990</span>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <span>8:00 - 18:00 (Thứ 2 - Thứ 6)</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="loading-modal">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h3>Đang xử lý...</h3>
+            <p>Vui lòng chờ trong giây lát</p>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Kết quả tải media</h3>
+                <button class="close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
