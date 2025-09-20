@@ -1,4 +1,20 @@
 require('dotenv').config();
+
+// Khắc phục lỗi OOM của undici/llhttp WebAssembly trên hosting CloudLinux
+// - Tắt WASM parser của undici
+// - Tắt experimental global fetch của Node (vì app dùng axios)
+if (!process.env.UNDICI_NO_WASM) {
+  process.env.UNDICI_NO_WASM = '1';
+}
+if (!process.env.LLHTTP_FORCE_DISABLE_WASM) {
+  process.env.LLHTTP_FORCE_DISABLE_WASM = '1';
+}
+if (!process.env.NODE_OPTIONS || !process.env.NODE_OPTIONS.includes('--no-experimental-fetch')) {
+  process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --no-experimental-fetch`.trim();
+}
+
+// Ngăn dùng fetch toàn cục của undici (chúng ta dùng axios/http)
+try { globalThis.fetch = undefined; } catch (_) {}
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -7,9 +23,14 @@ const session = require('express-session');
 const path = require('path');
 const { createServer } = require('http');
 const { cleanupOldData, SEVEN_DAYS_MS } = require('./utils/adminStorage');
+const { checkMaintenanceMode } = require('./middleware/simple-maintenance');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Cấu hình EJS
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 
 // Middleware bảo mật
 app.use(helmet({
@@ -49,13 +70,52 @@ app.use(session({
   cookie: { secure: process.env.NODE_ENV === 'production' }
 }));
 
+// Middleware bảo trì (phải đặt trước static files)
+app.use(checkMaintenanceMode);
+
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routes
 app.use('/api/download', require('./routes/download'));
-app.use('/api/admin', require('./routes/admin'));
+app.use('/api/admin', require('./routes/admin').router);
 app.use('/api/auth', require('./routes/auth'));
+
+// Maintenance control API
+const { getMaintenanceStatus, setMaintenanceStatus } = require('./middleware/simple-maintenance');
+
+app.get('/api/maintenance/status', async (req, res) => {
+    try {
+        const status = await getMaintenanceStatus();
+        res.json({ success: true, data: status });
+    } catch (error) {
+        res.status(500).json({ error: 'Lỗi khi lấy trạng thái bảo trì' });
+    }
+});
+
+app.post('/api/maintenance/enable', async (req, res) => {
+    try {
+        const { message, estimated_time, contact_email } = req.body;
+        await setMaintenanceStatus({
+            enabled: true,
+            message: message || 'Hệ thống đang bảo trì. Vui lòng quay lại sau.',
+            estimated_time: estimated_time || null,
+            contact_email: contact_email || 'admin@example.com'
+        });
+        res.json({ success: true, message: 'Chế độ bảo trì đã được bật' });
+    } catch (error) {
+        res.status(500).json({ error: 'Lỗi khi bật chế độ bảo trì' });
+    }
+});
+
+app.post('/api/maintenance/disable', async (req, res) => {
+    try {
+        await setMaintenanceStatus({ enabled: false });
+        res.json({ success: true, message: 'Chế độ bảo trì đã được tắt' });
+    } catch (error) {
+        res.status(500).json({ error: 'Lỗi khi tắt chế độ bảo trì' });
+    }
+});
 
 // Main page
 app.get('/', (req, res) => {

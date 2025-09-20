@@ -1,515 +1,488 @@
-// Admin Panel JavaScript
-
-// Global variables
-let adminToken = localStorage.getItem('adminToken');
-let currentSection = 'dashboard';
-
-// DOM Elements
-const sidebarToggle = document.getElementById('sidebarToggle');
-const sidebar = document.querySelector('.sidebar');
-const loginModal = document.getElementById('loginModal');
-const logoutBtn = document.getElementById('logoutBtn');
-const navItems = document.querySelectorAll('.nav-item[data-section]');
-const sections = document.querySelectorAll('.section');
-const pageTitle = document.getElementById('pageTitle');
-const adminUsername = document.getElementById('adminUsername');
-
-// Event Listeners
-document.addEventListener('DOMContentLoaded', init);
-sidebarToggle.addEventListener('click', toggleSidebar);
-logoutBtn.addEventListener('click', logout);
-
-// Initialize admin panel
-function init() {
-    if (!adminToken) {
-        showLoginModal();
-    } else {
-        verifyToken();
+// Admin Dashboard JavaScript
+class AdminDashboard {
+    constructor() {
+        this.currentSection = 'dashboard';
+        this.charts = {};
+        this.init();
     }
-    
+
+    init() {
+        this.setupEventListeners();
+        this.loadDashboardData();
+        this.startAutoRefresh();
+    }
+
+    setupEventListeners() {
     // Navigation
-    navItems.forEach(item => {
-        item.addEventListener('click', (e) => {
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = e.target.getAttribute('data-section');
+                this.showSection(section);
+            });
+        });
+
+        // Settings form
+        document.getElementById('settings-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const section = item.getAttribute('data-section');
-            showSection(section);
+            this.saveSettings();
         });
-    });
-}
 
-// Show login modal
-function showLoginModal() {
-    loginModal.style.display = 'block';
-}
-
-// Hide login modal
-function hideLoginModal() {
-    loginModal.style.display = 'none';
-}
-
-// Login function
-async function login() {
-    const username = document.getElementById('username').value;
-    const password = document.getElementById('password').value;
-    const errorDiv = document.getElementById('loginError');
-    
-    if (!username || !password) {
-        errorDiv.textContent = 'Vui lòng nhập đầy đủ thông tin!';
-        return;
+        // Mobile menu toggle
+        if (window.innerWidth <= 768) {
+            this.setupMobileMenu();
+        }
     }
-    
-    try {
-        const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
+
+    setupMobileMenu() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.createElement('button');
+        toggleBtn.innerHTML = '<i class="fas fa-bars"></i>';
+        toggleBtn.className = 'btn btn-primary';
+        toggleBtn.style.position = 'fixed';
+        toggleBtn.style.top = '20px';
+        toggleBtn.style.left = '20px';
+        toggleBtn.style.zIndex = '1001';
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+        document.body.appendChild(toggleBtn);
+    }
+
+    showSection(sectionName) {
+        // Hide all sections
+        document.querySelectorAll('.section').forEach(section => {
+            section.classList.remove('active');
+        });
+
+        // Show selected section
+        document.getElementById(sectionName).classList.add('active');
+
+        // Update navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        document.querySelector(`[data-section="${sectionName}"]`).classList.add('active');
+
+        // Update page title
+        const titles = {
+            dashboard: 'Tổng quan',
+            stats: 'Thống kê',
+            logs: 'Logs',
+            settings: 'Cài đặt',
+            system: 'Hệ thống'
+        };
+        document.getElementById('page-title').textContent = titles[sectionName];
+
+        // Load section-specific data
+        this.loadSectionData(sectionName);
+    }
+
+    async loadSectionData(sectionName) {
+        switch (sectionName) {
+            case 'dashboard':
+                await this.loadDashboardData();
+                break;
+            case 'stats':
+                await this.loadStatsData();
+                break;
+            case 'logs':
+                await this.loadLogsData();
+                break;
+            case 'settings':
+                await this.loadSettingsData();
+                break;
+            case 'system':
+                await this.loadSystemData();
+                break;
+        }
+    }
+
+    async loadDashboardData() {
+        try {
+            const response = await fetch('/api/admin/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+                this.updateDashboardCards(data.data);
+                this.updatePlatformStats(data.data.platforms);
+            }
+        } catch (error) {
+            console.error('Error loading dashboard data:', error);
+            this.showError('Không thể tải dữ liệu dashboard');
+        }
+    }
+
+    updateDashboardCards(stats) {
+        document.getElementById('total-downloads').textContent = stats.total_downloads || 0;
+        document.getElementById('total-visits').textContent = stats.total_visits || 0;
+        document.getElementById('total-errors').textContent = stats.total_errors || 0;
+        document.getElementById('total-platforms').textContent = Object.keys(stats.platforms || {}).length;
+
+        // Calculate changes (simplified)
+        document.getElementById('downloads-change').textContent = '+0%';
+        document.getElementById('visits-change').textContent = '+0%';
+        document.getElementById('errors-change').textContent = '+0%';
+    }
+
+    updatePlatformStats(platforms) {
+        const container = document.getElementById('platform-stats');
+        container.innerHTML = '';
+
+        const platformInfo = {
+            youtube: { name: 'YouTube', icon: 'fab fa-youtube', color: '#ff0000' },
+            tiktok: { name: 'TikTok', icon: 'fab fa-tiktok', color: '#000000' },
+            instagram: { name: 'Instagram', icon: 'fab fa-instagram', color: '#e4405f' },
+            facebook: { name: 'Facebook', icon: 'fab fa-facebook', color: '#1877f2' },
+            twitter: { name: 'Twitter', icon: 'fab fa-twitter', color: '#1da1f2' },
+            soundcloud: { name: 'SoundCloud', icon: 'fab fa-soundcloud', color: '#ff5500' }
+        };
+
+        Object.entries(platforms || {}).forEach(([platform, count]) => {
+            const info = platformInfo[platform] || { name: platform, icon: 'fas fa-globe', color: '#666' };
+            
+            const item = document.createElement('div');
+            item.className = 'platform-item';
+            item.innerHTML = `
+                <div class="platform-icon" style="background-color: ${info.color}">
+                    <i class="${info.icon}"></i>
+                </div>
+                <div class="platform-info">
+                    <div class="platform-name">${info.name}</div>
+                    <div class="platform-count">${count} downloads</div>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    async loadStatsData() {
+        try {
+            const response = await fetch('/api/admin/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+                this.createCharts(data.data);
+            }
+        } catch (error) {
+            console.error('Error loading stats data:', error);
+            this.showError('Không thể tải dữ liệu thống kê');
+        }
+    }
+
+    createCharts(stats) {
+        // Downloads chart
+        this.createDownloadsChart(stats.daily_stats);
+        
+        // Visits chart
+        this.createVisitsChart(stats.hourly_stats);
+    }
+
+    createDownloadsChart(dailyStats) {
+        const ctx = document.getElementById('downloads-chart').getContext('2d');
+        
+        const labels = Object.keys(dailyStats).slice(-7); // Last 7 days
+        const downloads = labels.map(date => dailyStats[date]?.downloads || 0);
+        const visits = labels.map(date => dailyStats[date]?.visits || 0);
+
+        if (this.charts.downloads) {
+            this.charts.downloads.destroy();
+        }
+
+        this.charts.downloads = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Downloads',
+                    data: downloads,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Visits',
+                    data: visits,
+                    borderColor: '#f093fb',
+                    backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                    tension: 0.4
+                }]
             },
-            body: JSON.stringify({ username, password })
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            adminToken = data.token;
-            localStorage.setItem('adminToken', adminToken);
-            hideLoginModal();
-            loadDashboard();
-        } else {
-            errorDiv.textContent = data.error || 'Đăng nhập thất bại!';
-        }
-    } catch (error) {
-        errorDiv.textContent = 'Không thể kết nối đến server!';
-    }
-}
-
-// Verify token
-async function verifyToken() {
-    try {
-        const response = await fetch('/api/auth/verify', {
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
             }
         });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            adminUsername.textContent = data.user.username;
-            loadDashboard();
-        } else {
-            localStorage.removeItem('adminToken');
-            showLoginModal();
-        }
-    } catch (error) {
-        localStorage.removeItem('adminToken');
-        showLoginModal();
     }
-}
 
-// Load dashboard
-async function loadDashboard() {
-    try {
-        const response = await fetch('/api/admin/stats', {
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
+    createVisitsChart(hourlyStats) {
+        const ctx = document.getElementById('visits-chart').getContext('2d');
+        
+        const today = new Date().toISOString().split('T')[0];
+        const todayStats = hourlyStats[today] || {};
+        
+        const labels = Array.from({length: 24}, (_, i) => `${i}:00`);
+        const visits = labels.map((_, hour) => todayStats[hour]?.visits || 0);
+
+        if (this.charts.visits) {
+            this.charts.visits.destroy();
+        }
+
+        this.charts.visits = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Visits',
+                    data: visits,
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderColor: '#667eea',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
             }
         });
-        
+    }
+
+    async loadLogsData() {
+        try {
+            const response = await fetch('/api/admin/logs/download?limit=50');
         const data = await response.json();
         
         if (data.success) {
-            updateDashboardStats(data.data);
-        }
-
-        // Load system info for quick stats
-        const sysRes = await fetch('/api/admin/system', {
-            headers: { 'Authorization': `Bearer ${adminToken}` }
-        });
-        const sysData = await sysRes.json();
-        if (sysData.success) {
-            const info = sysData.data;
-            document.getElementById('dashNodeVersion').textContent = info.nodeVersion || '-';
-            const mem = info.memoryUsage || {};
-            document.getElementById('dashMemory').textContent = formatBytes(mem.heapUsed) || '-';
-            document.getElementById('dashUptime').textContent = formatUptime((info.uptime || 0));
-        }
-    } catch (error) {
-        console.error('Lỗi tải dashboard:', error);
-    }
-}
-
-// Update dashboard stats
-function updateDashboardStats(stats) {
-    document.getElementById('totalDownloads').textContent = stats.totalDownloads || 0;
-    document.getElementById('todayDownloads').textContent = stats.todayDownloads || 0;
-    document.getElementById('totalUsers').textContent = stats.totalUsers || 0;
-    document.getElementById('systemStatus').textContent = stats.systemStatus || 'Online';
-}
-
-// Show section
-function showSection(sectionName) {
-    // Hide all sections
-    sections.forEach(section => {
-        section.classList.remove('active');
-    });
-    
-    // Show selected section
-    const targetSection = document.getElementById(sectionName);
-    if (targetSection) {
-        targetSection.classList.add('active');
-    }
-    
-    // Update navigation active state
-    navItems.forEach(item => {
-        item.classList.remove('active');
-        if (item.getAttribute('data-section') === sectionName) {
-            item.classList.add('active');
-        }
-    });
-    
-    // Update page title
-    const sectionTitles = {
-        dashboard: 'Dashboard',
-        stats: 'Thống kê',
-        system: 'Hệ thống',
-        settings: 'Cài đặt'
-    };
-    
-    pageTitle.textContent = sectionTitles[sectionName] || 'Dashboard';
-    currentSection = sectionName;
-    
-    // Load section specific data
-    switch (sectionName) {
-        case 'stats':
-            loadStats();
-            break;
-        case 'system':
-            loadSystemInfo();
-            break;
-        case 'settings':
-            loadSettings();
-            break;
-    }
-}
-
-// Load stats
-async function loadStats() {
-    try {
-        const response = await fetch('/api/admin/stats', {
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
+                this.updateLogsTable(data.data);
             }
+        } catch (error) {
+            console.error('Error loading logs data:', error);
+            this.showError('Không thể tải dữ liệu logs');
+        }
+    }
+
+    updateLogsTable(logs) {
+        const tbody = document.getElementById('logs-table');
+        tbody.innerHTML = '';
+
+        logs.forEach(log => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${new Date(log.timestamp).toLocaleString('vi-VN')}</td>
+                <td><span class="badge badge-${log.type}">${log.type}</span></td>
+                <td>${log.data.action || 'N/A'}</td>
+                <td>${log.data.platform || 'N/A'}</td>
+                <td>${log.data.ip || 'N/A'}</td>
+                <td>${log.data.title || log.data.error || 'N/A'}</td>
+            `;
+            tbody.appendChild(row);
         });
-        
+    }
+
+    async loadSettingsData() {
+        try {
+            const response = await fetch('/api/admin/settings');
         const data = await response.json();
         
         if (data.success) {
-            // Update stats table (placeholder for now)
-            const tableBody = document.getElementById('downloadsTable');
-            tableBody.innerHTML = '<tr><td colspan="4">Không có dữ liệu</td></tr>';
-        }
-    } catch (error) {
-        console.error('Lỗi tải thống kê:', error);
-    }
-}
-
-// Load system info
-async function loadSystemInfo() {
-    try {
-        const response = await fetch('/api/admin/system', {
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
+                this.updateSettingsForm(data.data);
             }
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            updateSystemInfo(data.data);
+        } catch (error) {
+            console.error('Error loading settings data:', error);
+            this.showError('Không thể tải cài đặt');
         }
-    } catch (error) {
-        console.error('Lỗi tải thông tin hệ thống:', error);
     }
-}
 
-// Update system info
-function updateSystemInfo(systemInfo) {
-    document.getElementById('nodeVersion').textContent = systemInfo.nodeVersion || '-';
-    document.getElementById('platform').textContent = systemInfo.platform || '-';
-    document.getElementById('environment').textContent = systemInfo.environment || '-';
-    
-    // Memory info
-    const memory = systemInfo.memoryUsage || {};
-    document.getElementById('memoryRSS').textContent = formatBytes(memory.rss) || '-';
-    document.getElementById('memoryHeap').textContent = formatBytes(memory.heapUsed) || '-';
-    document.getElementById('memoryExternal').textContent = formatBytes(memory.external) || '-';
-    
-    // Uptime
-    const uptime = systemInfo.uptime || 0;
-    document.getElementById('uptime').textContent = formatUptime(uptime);
-    
-    const startTime = new Date(Date.now() - (uptime * 1000));
-    document.getElementById('startTime').textContent = startTime.toLocaleString('vi-VN');
-}
+    updateSettingsForm(settings) {
+        document.getElementById('maintenance-mode').checked = settings.maintenance_mode || false;
+        document.getElementById('maintenance-message').value = settings.maintenance_message || '';
+        document.getElementById('maintenance-estimated-time').value = settings.maintenance_estimated_time || '';
+        document.getElementById('contact-email').value = settings.contact_email || '';
+        document.getElementById('max-daily-downloads').value = settings.max_daily_downloads || 1000;
+        document.getElementById('rate-limiting').checked = settings.rate_limiting?.enabled || false;
+    }
 
-// Load settings
-async function loadSettings() {
+    async saveSettings() {
+        const settings = {
+            maintenance_mode: document.getElementById('maintenance-mode').checked,
+            maintenance_message: document.getElementById('maintenance-message').value,
+            maintenance_estimated_time: document.getElementById('maintenance-estimated-time').value,
+            contact_email: document.getElementById('contact-email').value,
+            max_daily_downloads: parseInt(document.getElementById('max-daily-downloads').value),
+            rate_limiting: {
+                enabled: document.getElementById('rate-limiting').checked,
+                max_requests_per_hour: 100
+            }
+        };
+    
     try {
         const response = await fetch('/api/admin/settings', {
+                method: 'PUT',
             headers: {
-                'Authorization': `Bearer ${adminToken}`
-            }
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ settings })
         });
         
         const data = await response.json();
-        
         if (data.success) {
-            updateSettingsForm(data.data);
-        }
-    } catch (error) {
-        console.error('Lỗi tải cài đặt:', error);
-    }
-}
-
-// Update settings form
-function updateSettingsForm(settings) {
-    document.getElementById('maxFileSize').value = settings.maxFileSize || 100;
-    document.getElementById('rateLimit').value = settings.rateLimit || 100;
-    
-    // Update format checkboxes
-    const formats = settings.allowedFormats || ['mp4', 'mp3'];
-    document.getElementById('formatMp4').checked = formats.includes('mp4');
-    document.getElementById('formatMp3').checked = formats.includes('mp3');
-    document.getElementById('formatWebm').checked = formats.includes('webm');
-}
-
-// Save settings
-async function saveSettings() {
-    const maxFileSize = document.getElementById('maxFileSize').value;
-    const rateLimit = document.getElementById('rateLimit').value;
-    
-    const allowedFormats = [];
-    if (document.getElementById('formatMp4').checked) allowedFormats.push('mp4');
-    if (document.getElementById('formatMp3').checked) allowedFormats.push('mp3');
-    if (document.getElementById('formatWebm').checked) allowedFormats.push('webm');
-    
-    try {
-        const response = await fetch('/api/admin/settings', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${adminToken}`
-            },
-            body: JSON.stringify({
-                maxFileSize: parseInt(maxFileSize),
-                rateLimit: parseInt(rateLimit),
-                allowedFormats
-            })
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            showToast('Cài đặt đã được lưu thành công!');
+                this.showSuccess('Cài đặt đã được lưu');
         } else {
-            showToast('Lỗi khi lưu cài đặt!', 'error');
+                this.showError('Lỗi khi lưu cài đặt');
         }
     } catch (error) {
-        showToast('Không thể kết nối đến server!', 'error');
-    }
-}
-
-// Change admin password
-async function changePassword() {
-    const currentPassword = document.getElementById('currentPassword').value;
-    const newPassword = document.getElementById('newPassword').value;
-    const confirmPassword = document.getElementById('confirmPassword').value;
-    const msg = document.getElementById('changePasswordMessage');
-    msg.textContent = '';
-
-    if (!currentPassword || !newPassword || !confirmPassword) {
-        msg.textContent = 'Vui lòng nhập đầy đủ thông tin!';
-        return;
-    }
-    if (newPassword.length < 6) {
-        msg.textContent = 'Mật khẩu mới phải có ít nhất 6 ký tự!';
-        return;
-    }
-    if (newPassword !== confirmPassword) {
-        msg.textContent = 'Mật khẩu xác nhận không khớp!';
-        return;
+            console.error('Error saving settings:', error);
+            this.showError('Lỗi khi lưu cài đặt');
+        }
     }
 
-    try {
-        const response = await fetch('/api/auth/change-password', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${adminToken}`
-            },
-            body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
-        });
+    async loadSystemData() {
+        try {
+            const response = await fetch('/api/admin/system');
         const data = await response.json();
-        if (response.ok && data.success) {
-            showToast('Đổi mật khẩu thành công!');
-            // Clear inputs
-            document.getElementById('currentPassword').value = '';
-            document.getElementById('newPassword').value = '';
-            document.getElementById('confirmPassword').value = '';
-            msg.textContent = '';
-        } else {
-            msg.textContent = data.error || 'Không thể đổi mật khẩu!';
-        }
-    } catch (error) {
-        msg.textContent = 'Không thể kết nối đến server!';
-    }
-}
 
-// Refresh stats
-function refreshStats() {
-    loadStats();
-    showToast('Đã làm mới thống kê!');
-}
-
-// Show system info
-function showSystemInfo() {
-    showSection('system');
-}
-
-// Refresh system info
-function refreshSystemInfo() {
-    loadSystemInfo();
-    showToast('Đã làm mới thông tin hệ thống!');
-}
-
-// Export stats
-function exportStats() {
-    // Placeholder for export functionality
-    showToast('Tính năng xuất báo cáo sẽ được phát triển sau!');
-}
-
-// Toggle sidebar (mobile)
-function toggleSidebar() {
-    sidebar.classList.toggle('open');
-}
-
-// Logout
-async function logout() {
-    try {
-        await fetch('/api/auth/logout', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
+            if (data.success) {
+                this.updateSystemInfo(data.data);
             }
-        });
-    } catch (error) {
-        console.error('Lỗi đăng xuất:', error);
+        } catch (error) {
+            console.error('Error loading system data:', error);
+            this.showError('Không thể tải thông tin hệ thống');
+        }
     }
-    
-    localStorage.removeItem('adminToken');
-    adminToken = null;
-    showLoginModal();
-}
 
-// Utility functions
-function formatBytes(bytes) {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
+    updateSystemInfo(systemInfo) {
+        // Uptime
+        document.getElementById('system-uptime').textContent = 
+            Math.floor(systemInfo.uptime || 0) + 's';
+        document.getElementById('uptime-formatted').textContent = 
+            systemInfo.uptime_formatted || 'N/A';
 
-function formatUptime(seconds) {
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    
-    if (days > 0) {
-        return `${days} ngày ${hours} giờ ${minutes} phút`;
-    } else if (hours > 0) {
-        return `${hours} giờ ${minutes} phút`;
-    } else {
-        return `${minutes} phút`;
+        // Memory Usage
+        const memoryUsage = systemInfo.memory_usage || {};
+        document.getElementById('memory-usage').textContent = 
+            (memoryUsage.rss || 0) + ' MB';
+        document.getElementById('memory-details').textContent = 
+            `Heap: ${memoryUsage.heapUsed || 0}MB / ${memoryUsage.heapTotal || 0}MB`;
+
+        // Node.js Version
+        document.getElementById('node-version').textContent = 
+            systemInfo.node_version || 'N/A';
+        document.getElementById('platform-info').textContent = 
+            `${systemInfo.platform || 'N/A'} (${systemInfo.arch || 'N/A'})`;
+
+        // Process Info
+        document.getElementById('process-pid').textContent = 
+            systemInfo.pid || 'N/A';
+        const startTime = systemInfo.start_time ? 
+            new Date(systemInfo.start_time).toLocaleString('vi-VN') : 'N/A';
+        document.getElementById('start-time').textContent = startTime;
+
+        // Detailed System Info
+        document.getElementById('platform').textContent = systemInfo.platform || 'N/A';
+        document.getElementById('architecture').textContent = systemInfo.arch || 'N/A';
+        document.getElementById('memory-rss').textContent = (memoryUsage.rss || 0) + ' MB';
+        document.getElementById('heap-total').textContent = (memoryUsage.heapTotal || 0) + ' MB';
+        document.getElementById('heap-used').textContent = (memoryUsage.heapUsed || 0) + ' MB';
+        document.getElementById('external-memory').textContent = (memoryUsage.external || 0) + ' MB';
     }
-}
 
-// Toast notification
-function showToast(message, type = 'success') {
+    startAutoRefresh() {
+        // Refresh data every 30 seconds
+        setInterval(() => {
+            if (this.currentSection === 'dashboard') {
+                this.loadDashboardData();
+            } else if (this.currentSection === 'system') {
+                this.loadSystemData();
+            }
+        }, 30000);
+    }
+
+    async refreshData() {
+        await this.loadSectionData(this.currentSection);
+        this.showSuccess('Dữ liệu đã được làm mới');
+    }
+
+    async resetStats() {
+        if (confirm('Bạn có chắc chắn muốn reset tất cả thống kê?')) {
+            try {
+                const response = await fetch('/api/admin/reset-stats', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    this.showSuccess('Thống kê đã được reset');
+                    this.loadDashboardData();
+                } else {
+                    this.showError('Lỗi khi reset thống kê');
+                }
+            } catch (error) {
+                console.error('Error resetting stats:', error);
+                this.showError('Lỗi khi reset thống kê');
+            }
+        }
+    }
+
+    showSuccess(message) {
+        this.showToast(message, 'success');
+    }
+
+    showError(message) {
+        this.showToast(message, 'error');
+    }
+
+    showToast(message, type = 'info') {
     const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    toast.textContent = message;
-    
     toast.style.cssText = `
         position: fixed;
         top: 20px;
         right: 20px;
-        background: ${type === 'success' ? '#28a745' : '#dc3545'};
+            padding: 15px 20px;
+            border-radius: 8px;
         color: white;
-        padding: 1rem 2rem;
-        border-radius: 8px;
+            font-weight: 600;
         z-index: 10000;
-        animation: slideInRight 0.3s ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease;
+            background: ${type === 'success' ? '#27ae60' : type === 'error' ? '#e74c3c' : '#3498db'};
     `;
-    
+        toast.textContent = message;
     document.body.appendChild(toast);
     
-    setTimeout(() => {
-        toast.style.animation = 'slideOutRight 0.3s ease';
         setTimeout(() => {
-            document.body.removeChild(toast);
-        }, 300);
+            toast.remove();
     }, 3000);
+    }
 }
 
-// Add CSS animations
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideInRight {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    
-    @keyframes slideOutRight {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(100%); opacity: 0; }
-    }
-`;
-document.head.appendChild(style);
-
-// Keyboard shortcuts
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        if (loginModal.style.display === 'block') {
-            hideLoginModal();
-        }
-    }
-    
-    // Ctrl/Cmd + K to focus search (if implemented)
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        // Focus search functionality
-    }
+// Initialize dashboard when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    window.adminDashboard = new AdminDashboard();
 });
 
-// Auto-refresh dashboard every 30 seconds
-setInterval(() => {
-    if (currentSection === 'dashboard' && adminToken) {
-        loadDashboard();
-    }
-}, 30000);
+// Global functions for buttons
+function refreshData() {
+    window.adminDashboard.refreshData();
+}
 
-// Handle window resize
-window.addEventListener('resize', () => {
-    if (window.innerWidth > 1024) {
-        sidebar.classList.remove('open');
-    }
-});
-
-// Click outside modal to close
-window.addEventListener('click', (e) => {
-    if (e.target === loginModal) {
-        hideLoginModal();
-    }
-});
+function resetStats() {
+    window.adminDashboard.resetStats();
+}

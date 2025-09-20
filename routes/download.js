@@ -1,6 +1,79 @@
 const express = require('express');
 const axios = require('axios');
+const ytdl = require('ytdl-core');
 const router = express.Router();
+const { logActivity, readAdminData, writeAdminData } = require('./admin');
+
+// Helper function để cập nhật thống kê
+async function updateStats(action, platform = null) {
+  try {
+    const adminData = await readAdminData();
+    if (!adminData) return;
+
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const hour = now.getHours();
+
+    // Cập nhật thống kê tổng
+    if (action === 'download') {
+      adminData.stats.total_downloads++;
+      if (platform) {
+        adminData.stats.platforms[platform] = (adminData.stats.platforms[platform] || 0) + 1;
+      }
+    } else if (action === 'info_request') {
+      adminData.stats.total_visits++;
+    } else if (action === 'error') {
+      adminData.stats.total_errors++;
+    }
+
+    // Cập nhật thống kê theo ngày
+    if (!adminData.stats.daily_stats[today]) {
+      adminData.stats.daily_stats[today] = {
+        downloads: 0,
+        visits: 0,
+        errors: 0,
+        platforms: {}
+      };
+    }
+
+    if (action === 'download') {
+      adminData.stats.daily_stats[today].downloads++;
+      if (platform) {
+        adminData.stats.daily_stats[today].platforms[platform] = 
+          (adminData.stats.daily_stats[today].platforms[platform] || 0) + 1;
+      }
+    } else if (action === 'info_request') {
+      adminData.stats.daily_stats[today].visits++;
+    } else if (action === 'error') {
+      adminData.stats.daily_stats[today].errors++;
+    }
+
+    // Cập nhật thống kê theo giờ
+    if (!adminData.stats.hourly_stats[today]) {
+      adminData.stats.hourly_stats[today] = {};
+    }
+    if (!adminData.stats.hourly_stats[today][hour]) {
+      adminData.stats.hourly_stats[today][hour] = {
+        downloads: 0,
+        visits: 0,
+        errors: 0
+      };
+    }
+
+    if (action === 'download') {
+      adminData.stats.hourly_stats[today][hour].downloads++;
+    } else if (action === 'info_request') {
+      adminData.stats.hourly_stats[today][hour].visits++;
+    } else if (action === 'error') {
+      adminData.stats.hourly_stats[today][hour].errors++;
+    }
+
+    adminData.stats.last_updated = now.toISOString();
+    await writeAdminData(adminData);
+  } catch (error) {
+    console.error('Error updating stats:', error);
+  }
+}
 
 // Helper function to validate URL
 function isValidUrl(string) {
@@ -37,6 +110,8 @@ function detectPlatform(url) {
     return 'dailymotion';
   } else if (hostname.includes('twitch.tv')) {
     return 'twitch';
+  } else if (hostname.includes('soundcloud.com')) {
+    return 'soundcloud';
   } else {
     return 'unknown';
   }
@@ -53,9 +128,9 @@ const PLATFORM_APIS = {
   snapchat: 'https://niio-team.onrender.com/downr',
   vimeo: 'https://niio-team.onrender.com/downr',
   dailymotion: 'https://niio-team.onrender.com/downr',
-  twitch: 'https://niio-team.onrender.com/downr'
-};
-
+  twitch: 'https://niio-team.onrender.com/downr',
+  soundcloud: 'https://niio-team.onrender.com/downr' 
+}
 // Platform icons and names
 const PLATFORM_INFO = {
   tiktok: { name: 'TikTok', icon: 'fab fa-tiktok', color: '#000000' },
@@ -67,7 +142,8 @@ const PLATFORM_INFO = {
   snapchat: { name: 'Snapchat', icon: 'fab fa-snapchat', color: '#FFFC00' },
   vimeo: { name: 'Vimeo', icon: 'fab fa-vimeo', color: '#1AB7EA' },
   dailymotion: { name: 'Dailymotion', icon: 'fas fa-play-circle', color: '#0066CC' },
-  twitch: { name: 'Twitch', icon: 'fab fa-twitch', color: '#9146FF' }
+  twitch: { name: 'Twitch', icon: 'fab fa-twitch', color: '#9146FF' },
+  soundcloud: { name: 'SoundCloud', icon: 'fab fa-soundcloud', color: '#FF5500' }
 };
 
 // API endpoint để tải video/ảnh
@@ -90,7 +166,7 @@ router.post('/video', async (req, res) => {
 
     if (platform === 'unknown') {
       return res.status(400).json({ 
-        error: 'Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion hoặc Twitch.' 
+        error: 'Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion, Twitch hoặc SoundCloud.' 
       });
     }
 
@@ -98,10 +174,12 @@ router.post('/video', async (req, res) => {
     const apiEndpoint = PLATFORM_APIS[platform];
     const platformInfo = PLATFORM_INFO[platform];
 
-    // Gọi API tải video/ảnh
+    let response;
+    
+    // Gọi API tải video/ảnh cho tất cả platform (bao gồm SoundCloud)
     const downloadUrl = `${apiEndpoint}?url=${encodeURIComponent(url)}`;
 
-    const response = await axios.get(downloadUrl, {
+    response = await axios.get(downloadUrl, {
       timeout: 30000 // 30 giây timeout
     });
 
@@ -109,16 +187,31 @@ router.post('/video', async (req, res) => {
       // Xử lý dữ liệu từ API niio-team
       const mediaData = response.data;
 
-      // Xác định loại media (video hoặc ảnh)
+      // Xác định loại media (video, ảnh hoặc audio)
       const isImage = mediaData.type === 'image' ||
                     (mediaData.medias && mediaData.medias.some(m => m.type === 'image'));
       const isVideo = mediaData.type === 'video' ||
                     (mediaData.medias && mediaData.medias.some(m => m.type === 'video'));
+      const isAudio = mediaData.type === 'audio' ||
+                    (mediaData.medias && mediaData.medias.some(m => m.type === 'audio'));
 
       let selectedMedia = null;
       let mediaType = 'unknown';
 
-      if (isImage) {
+      if (isAudio || platform === 'soundcloud') {
+        // Xử lý audio (SoundCloud hoặc audio khác)
+        mediaType = 'audio';
+        selectedMedia = mediaData.medias.find(media =>
+          media.type === 'audio' && media.extension === 'mp3'
+        );
+        
+        // Nếu không tìm thấy MP3, lấy audio đầu tiên
+        if (!selectedMedia) {
+          selectedMedia = mediaData.medias.find(media =>
+            media.type === 'audio'
+          );
+        }
+      } else if (isImage) {
         // Xử lý ảnh TikTok
         mediaType = 'image';
         if (format === 'mp3') {
@@ -225,10 +318,11 @@ router.post('/video', async (req, res) => {
             media_type: mediaType,
             is_image: isImage,
             is_video: isVideo,
+            is_audio: isAudio,
             platform: platform,
             platform_info: platformInfo
           },
-          message: `Tải ${isImage ? 'ảnh' : 'video'} từ ${platformInfo.name} thành công!`
+          message: `Tải ${isImage ? 'ảnh' : (isVideo ? 'video' : 'audio')} từ ${platformInfo.name} thành công!`
         });
       } else {
         res.status(400).json({
@@ -285,7 +379,7 @@ router.get('/info', async (req, res) => {
 
     if (platform === 'unknown') {
       return res.status(400).json({ 
-        error: 'Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion hoặc Twitch.' 
+        error: 'Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion, Twitch hoặc SoundCloud.' 
       });
     }
 
@@ -293,10 +387,12 @@ router.get('/info', async (req, res) => {
     const apiEndpoint = PLATFORM_APIS[platform];
     const platformInfo = PLATFORM_INFO[platform];
 
-    // Gọi API để lấy thông tin media
+    let response;
+    
+    // Gọi API để lấy thông tin media cho tất cả platform (bao gồm SoundCloud)
     const infoUrl = `${apiEndpoint}?url=${encodeURIComponent(url)}`;
 
-    const response = await axios.get(infoUrl, {
+    response = await axios.get(infoUrl, {
       timeout: 15000
     });
 
@@ -308,6 +404,8 @@ router.get('/info', async (req, res) => {
                     (mediaData.medias && mediaData.medias.some(m => m.type === 'image'));
       const isVideo = mediaData.type === 'video' ||
                     (mediaData.medias && mediaData.medias.some(m => m.type === 'video'));
+      const isAudio = mediaData.type === 'audio' ||
+                    (mediaData.medias && mediaData.medias.some(m => m.type === 'audio'));
 
       // Trả về thông tin chi tiết media
       res.json({
@@ -321,9 +419,10 @@ router.get('/info', async (req, res) => {
           source: mediaData.source,
           id: mediaData.id,
           type: mediaData.type,
-          media_type: isImage ? 'image' : (isVideo ? 'video' : 'unknown'),
+          media_type: isImage ? 'image' : (isVideo ? 'video' : (isAudio ? 'audio' : 'unknown')),
           is_image: isImage,
           is_video: isVideo,
+          is_audio: isAudio,
           platform: platform,
           platform_info: platformInfo,
           medias: mediaData.medias.map(media => ({
@@ -366,6 +465,7 @@ function refererFor(url) {
     if (h.includes('vimeo.com')) return 'https://vimeo.com/';
     if (h.includes('dailymotion.com')) return 'https://www.dailymotion.com/';
     if (h.includes('twitch.tv')) return 'https://www.twitch.tv/';
+    if (h.includes('soundcloud.com')) return 'https://soundcloud.com/';
     return `${u.protocol}//${u.hostname}/`;
   } catch (_) {
     return 'https://www.youtube.com/';
@@ -387,8 +487,8 @@ router.get('/proxy', async (req, res) => {
 
     console.log(`Proxying: ${url}`);
 
-    // Lấy video/audio từ URL
-    const response = await axios.get(url, {
+    // Lấy video/audio từ URL cho tất cả platform (bao gồm SoundCloud)
+    response = await axios.get(url, {
       responseType: 'stream',
       timeout: 30000,
       maxRedirects: 5,
@@ -413,14 +513,14 @@ router.get('/proxy', async (req, res) => {
 
     // Xác định content type
     let contentType = 'video/mp4';
-    if (response.headers['content-type']) {
+    if (response.headers && response.headers['content-type']) {
       contentType = response.headers['content-type'];
     }
 
     // Set headers để hỗ trợ streaming
     res.set({
       'Content-Type': contentType,
-      'Content-Length': response.headers['content-length'] || '',
+      'Content-Length': (response.headers && response.headers['content-length']) || '',
       'Accept-Ranges': 'bytes',
       'Cache-Control': 'public, max-age=3600',
       'Access-Control-Allow-Origin': '*',
@@ -507,8 +607,8 @@ router.get('/download', async (req, res) => {
 
     console.log(`Downloading: ${url} as ${filename}`);
 
-    // Lấy media từ URL
-    const response = await axios.get(url, {
+    // Lấy media từ URL cho tất cả platform (bao gồm SoundCloud)
+    response = await axios.get(url, {
       responseType: 'stream',
       timeout: 60000, // Tăng timeout lên 60 giây
       maxRedirects: 5,
@@ -533,7 +633,7 @@ router.get('/download', async (req, res) => {
 
     // Xác định content type
     let contentType = 'application/octet-stream';
-    if (response.headers['content-type']) {
+    if (response.headers && response.headers['content-type']) {
       contentType = response.headers['content-type'];
     } else if (filename) {
       // Đoán content type từ extension
@@ -547,7 +647,7 @@ router.get('/download', async (req, res) => {
     // Set headers để tải xuống
     res.set({
       'Content-Type': contentType,
-      'Content-Length': response.headers['content-length'] || '',
+      'Content-Length': (response.headers && response.headers['content-length']) || '',
       'Content-Disposition': `attachment; filename="${filename || 'download'}"`,
       'Cache-Control': 'no-cache, no-store, must-revalidate',
       'Pragma': 'no-cache',

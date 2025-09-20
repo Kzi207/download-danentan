@@ -299,11 +299,13 @@ function detectPlatform(url) {
             return 'vimeo';
         } else if (hostname.includes('dailymotion.com')) {
             return 'dailymotion';
-        } else if (hostname.includes('twitch.tv')) {
-            return 'twitch';
-        } else {
-            return 'unknown';
-        }
+    } else if (hostname.includes('twitch.tv')) {
+        return 'twitch';
+    } else if (hostname.includes('soundcloud.com')) {
+        return 'soundcloud';
+    } else {
+        return 'unknown';
+    }
     } catch (error) {
         return 'unknown';
     }
@@ -320,7 +322,8 @@ const PLATFORM_INFO = {
     snapchat: { name: 'Snapchat', icon: 'fab fa-snapchat', color: '#FFFC00' },
     vimeo: { name: 'Vimeo', icon: 'fab fa-vimeo', color: '#1AB7EA' },
     dailymotion: { name: 'Dailymotion', icon: 'fas fa-play-circle', color: '#0066CC' },
-    twitch: { name: 'Twitch', icon: 'fab fa-twitch', color: '#9146FF' }
+    twitch: { name: 'Twitch', icon: 'fab fa-twitch', color: '#9146FF' },
+    soundcloud: { name: 'SoundCloud', icon: 'fab fa-soundcloud', color: '#FF5500' }
 };
 
 // Show platform detection
@@ -360,7 +363,7 @@ async function handleDownload() {
     showPlatformDetection(platform);
 
     if (platform === 'unknown') {
-        showError('Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion hoặc Twitch.');
+        showError('Nền tảng không được hỗ trợ! Vui lòng sử dụng TikTok, YouTube, Instagram, Facebook, Twitter, Pinterest, Vimeo, Dailymotion, Twitch hoặc SoundCloud.');
         return;
     }
 
@@ -377,6 +380,8 @@ async function handleDownload() {
                 showImageResults(mediaInfo);
             } else if (mediaInfo.is_video) {
                 showVideoResults(mediaInfo);
+            } else if (mediaInfo.is_audio) {
+                showAudioResults(mediaInfo);
             } else {
                 showError('Không thể xác định loại media!');
             }
@@ -1353,6 +1358,176 @@ function formatQuality(quality, isImage) {
         // Xử lý quality video
         return quality.replace(/_/g, ' ').toUpperCase();
     }
+}
+
+// Hiển thị kết quả cho audio (SoundCloud)
+function showAudioResults(mediaInfo) {
+    let content = '';
+
+    if (mediaInfo.medias && mediaInfo.medias.length > 0) {
+        const audioMedias = mediaInfo.medias.filter(media => media.type === 'audio');
+
+        // Get platform info
+        const platformInfo = mediaInfo.platform_info || PLATFORM_INFO[mediaInfo.platform] || { name: 'Unknown', icon: 'fas fa-question', color: '#666' };
+        
+        content = `
+            <div class="result-card">
+                <div class="result-header">
+                    <div class="platform-badge" style="background-color: ${platformInfo.color}">
+                        <i class="${platformInfo.icon}"></i>
+                        <span>${platformInfo.name}</span>
+                    </div>
+                    <div class="media-type-badge audio">
+                        <i class="fas fa-music"></i>
+                        <span>Audio</span>
+                    </div>
+                </div>
+                
+                <div class="media-preview">
+                    <div class="audio-preview">
+                        <div class="audio-thumbnail">
+                            ${mediaInfo.thumbnail ? `<img src="${mediaInfo.thumbnail}" alt="Audio thumbnail" onerror="this.style.display='none'">` : ''}
+                            <div class="audio-icon">
+                                <i class="fas fa-music"></i>
+                            </div>
+                        </div>
+                        <div class="audio-info">
+                            <h3>${mediaInfo.title || 'Không có tiêu đề'}</h3>
+                            <p class="author">👤 ${mediaInfo.author || 'Không có tác giả'}</p>
+                            <p class="duration">⏱️ ${formatDuration(mediaInfo.duration || 0)}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Audio Player -->
+                    <div class="audio-player-container">
+                        <audio id="audioPlayer" class="audio-player" controls preload="metadata">
+                            <source src="${audioMedias[0].url}" type="audio/mpeg">
+                            <source src="${audioMedias[0].url}" type="audio/mp3">
+                            Trình duyệt của bạn không hỗ trợ phát audio.
+                        </audio>
+                        <div class="audio-player-info">
+                            <div class="audio-quality-info">
+                                <span class="quality-badge">${audioMedias[0].quality || 'High'}</span>
+                                <span class="format-badge">${audioMedias[0].extension.toUpperCase()}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="download-options">
+                    <h4>🎵 Tải Audio</h4>
+                    <div class="download-buttons">
+        `;
+
+        // Thêm các tùy chọn download cho audio
+        audioMedias.forEach((audio, index) => {
+            const qualityText = formatQuality(audio.quality, false);
+            const sizeText = audio.size ? formatFileSize(audio.size) : 'Không xác định';
+            const filename = `${mediaInfo.title || 'audio'}.${audio.extension}`;
+            
+            content += `
+                <div class="download-option">
+                    <div class="option-info">
+                        <span class="quality">${qualityText}</span>
+                        <span class="format">${audio.extension.toUpperCase()}</span>
+                        <span class="size">${sizeText}</span>
+                    </div>
+                    <div class="option-actions">
+                        <button class="download-btn-small" onclick="downloadMedia('${audio.url}', '${filename}')">
+                            <i class="fas fa-download"></i>
+                            Tải xuống
+                        </button>
+                        <button class="copy-btn" onclick="copyDownloadLink('${audio.url}')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        content += `
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        content = `
+            <div class="result-card">
+                <h3>❌ Không tìm thấy audio</h3>
+                <p>Không thể tải audio từ URL này.</p>
+            </div>
+        `;
+    }
+
+    resultContent.innerHTML = content;
+    resultSection.style.display = 'block';
+    hideLoading();
+    
+    // Setup audio player events
+    setupAudioPlayer();
+}
+
+// Setup Audio Player Events
+function setupAudioPlayer() {
+    const audioPlayer = document.getElementById('audioPlayer');
+    if (!audioPlayer) return;
+    
+    // Audio player event listeners
+    audioPlayer.addEventListener('loadstart', () => {
+        console.log('Audio loading started');
+        showToast('Đang tải audio...');
+    });
+    
+    audioPlayer.addEventListener('canplay', () => {
+        console.log('Audio can start playing');
+        showToast('Audio sẵn sàng phát!');
+    });
+    
+    audioPlayer.addEventListener('play', () => {
+        console.log('Audio started playing');
+        Logger.media.audio('Audio playback started');
+    });
+    
+    audioPlayer.addEventListener('pause', () => {
+        console.log('Audio paused');
+        Logger.media.audio('Audio playback paused');
+    });
+    
+    audioPlayer.addEventListener('ended', () => {
+        console.log('Audio playback ended');
+        Logger.media.audio('Audio playback completed');
+        showToast('Phát audio hoàn tất!');
+    });
+    
+    audioPlayer.addEventListener('error', (e) => {
+        console.error('Audio player error:', e);
+        Logger.error('Audio player error', e);
+        showToast('Lỗi phát audio! Vui lòng thử tải xuống.');
+    });
+    
+    audioPlayer.addEventListener('timeupdate', () => {
+        // Update progress if needed
+        const currentTime = audioPlayer.currentTime;
+        const duration = audioPlayer.duration;
+        if (duration > 0) {
+            const progress = (currentTime / duration) * 100;
+            // You can add progress bar update here if needed
+        }
+    });
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        if (audioPlayer && document.activeElement !== audioPlayer) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                } else {
+                    audioPlayer.pause();
+                }
+            }
+        }
+    });
 }
 
 // Extract MP3 function (placeholder)

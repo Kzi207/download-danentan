@@ -1,0 +1,89 @@
+{
+  "stats": {
+    "total_downloads": 0,
+    "total_visits": 0,
+    "total_errors": 0,
+    "platforms": {
+      "youtube": 0,
+      "tiktok": 0,
+      "instagram": 0,
+      "facebook": 0,
+      "twitter": 0,
+      "soundcloud": 0
+    },
+    "daily_stats": {},
+    "hourly_stats": {},
+    "last_updated": "2025-09-20T08:00:28.837Z"
+  },
+  "users": {
+    "total_users": 0,
+    "active_users": 0,
+    "user_sessions": {}
+  },
+  "logs": {
+    "download_logs": [],
+    "error_logs": [],
+    "access_logs": [
+      {
+        "timestamp": "2025-01-20T07:48:27.979Z",
+        "type": "access",
+        "data": {
+          "ip": "::1",
+          "method": "GET",
+          "url": "/settings",
+          "userAgent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.6584"
+        },
+        "ip": "::1"
+      }
+    ],
+    "admin_logs": []
+  },
+  "settings": {
+    "maintenance_mode": false,
+    "maintenance_message": "Chúng tôi đang thực hiện bảo trì hệ thống. Vui lòng quay lại sau.",
+    "maintenance_estimated_time": null,
+    "contact_email": "admin@example.com",
+    "max_daily_downloads": 1000,
+    "allowed_platforms": [
+      "youtube",
+      "tiktok",
+      "instagram",
+      "facebook",
+      "twitter",
+      "soundcloud"
+    ],
+    "rate_limiting": {
+      "enabled": true,
+      "max_requests_per_hour": 100
+    }
+  },
+  "system": {
+    "uptime": 0,
+    "memory_usage": 0,
+    "cpu_usage": 0,
+    "disk_usage": 0,
+    "last_restart": null,
+    "node_version": "22.19.0",
+    "start_time": null
+  }
+}",
+      "instagram",
+      "facebook",
+      "twitter",
+      "soundcloud"
+    ],
+    "rate_limiting": {
+      "enabled": true,
+      "max_requests_per_hour": 100
+    }
+  },
+  "system": {
+    "uptime": 0,
+    "memory_usage": 0,
+    "cpu_usage": 0,
+    "disk_usage": 0,
+    "last_restart": null,
+    "node_version": "22.19.0",
+    "start_time": null
+  }
+}

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Admin Dashboard - Fixed</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .system-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .info-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .info-value {
+            color: #667eea;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test Admin Dashboard - Fixed</h1>
+        
+        <div class="status info">
+            <h3>📊 Kiểm tra các API</h3>
+        </div>
+
+        <button class="btn" onclick="testStats()">Test Stats API</button>
+        <button class="btn" onclick="testSystem()">Test System API</button>
+        <button class="btn" onclick="testMaintenance()">Test Maintenance API</button>
+        <button class="btn" onclick="testSettings()">Test Settings API</button>
+
+        <div id="results"></div>
+
+        <div class="system-info" id="system-info" style="display: none;">
+            <div class="info-card">
+                <div class="info-label">Uptime</div>
+                <div class="info-value" id="uptime">Loading...</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Node.js Version</div>
+                <div class="info-value" id="node-version">Loading...</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Platform</div>
+                <div class="info-value" id="platform">Loading...</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Memory Usage</div>
+                <div class="info-value" id="memory">Loading...</div>
+            </div>
+        </div>
+
+        <div class="status info">
+            <h3>🔗 Links</h3>
+            <a href="/admin" target="_blank" class="btn">Admin Dashboard</a>
+            <a href="/" target="_blank" class="btn">Trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+        async function testStats() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Đang test Stats API...</div>';
+            
+            try {
+                const response = await fetch('/api/admin/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ Stats API hoạt động!<br>
+                            Downloads: ${data.data.total_downloads}<br>
+                            Visits: ${data.data.total_visits}<br>
+                            Errors: ${data.data.total_errors}
+                        </div>
+                    `;
+                } else {
+                    results.innerHTML = `<div class="status error">❌ Stats API lỗi: ${data.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="status error">❌ Lỗi kết nối: ${error.message}</div>`;
+            }
+        }
+
+        async function testSystem() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Đang test System API...</div>';
+            
+            try {
+                const response = await fetch('/api/admin/system');
+                const data = await response.json();
+                
+                if (data.success) {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ System API hoạt động!<br>
+                            Uptime: ${data.data.uptime_formatted}<br>
+                            Node.js: ${data.data.node_version}<br>
+                            Platform: ${data.data.platform} (${data.data.arch})
+                        </div>
+                    `;
+                    
+                    // Update system info
+                    document.getElementById('system-info').style.display = 'grid';
+                    document.getElementById('uptime').textContent = data.data.uptime_formatted;
+                    document.getElementById('node-version').textContent = data.data.node_version;
+                    document.getElementById('platform').textContent = `${data.data.platform} (${data.data.arch})`;
+                    document.getElementById('memory').textContent = `${data.data.memory_usage.rss} MB`;
+                } else {
+                    results.innerHTML = `<div class="status error">❌ System API lỗi: ${data.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="status error">❌ Lỗi kết nối: ${error.message}</div>`;
+            }
+        }
+
+        async function testMaintenance() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Đang test Maintenance API...</div>';
+            
+            try {
+                // Test status
+                const statusResponse = await fetch('/api/maintenance/status');
+                const statusData = await statusResponse.json();
+                
+                if (statusData.success) {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ Maintenance API hoạt động!<br>
+                            Trạng thái: ${statusData.data.enabled ? 'BẬT' : 'TẮT'}
+                        </div>
+                    `;
+                } else {
+                    results.innerHTML = `<div class="status error">❌ Maintenance API lỗi: ${statusData.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="status error">❌ Lỗi kết nối: ${error.message}</div>`;
+            }
+        }
+
+        async function testSettings() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="status info">Đang test Settings API...</div>';
+            
+            try {
+                const response = await fetch('/api/admin/settings');
+                const data = await response.json();
+                
+                if (data.success) {
+                    results.innerHTML = `
+                        <div class="status success">
+                            ✅ Settings API hoạt động!<br>
+                            Maintenance Mode: ${data.data.maintenance_mode ? 'BẬT' : 'TẮT'}<br>
+                            Max Downloads: ${data.data.max_daily_downloads}<br>
+                            Rate Limiting: ${data.data.rate_limiting.enabled ? 'BẬT' : 'TẮT'}
+                        </div>
+                    `;
+                } else {
+                    results.innerHTML = `<div class="status error">❌ Settings API lỗi: ${data.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="status error">❌ Lỗi kết nối: ${error.message}</div>`;
+            }
+        }
+
+        // Auto test on load
+        window.addEventListener('load', () => {
+            testStats();
+        });
+    </script>
+</body>
+</html>

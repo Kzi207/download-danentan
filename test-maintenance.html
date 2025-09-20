@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Maintenance Mode</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #ff6b6b;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin: 5px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+        .btn.success {
+            background: linear-gradient(135deg, #28a745, #20c997);
+        }
+        .btn.info {
+            background: linear-gradient(135deg, #17a2b8, #20c997);
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        .status.active {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .form-group {
+            margin: 15px 0;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: inherit;
+        }
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🔧 Test Maintenance Mode</h1>
+        <p>Kiểm tra chế độ bảo trì của hệ thống:</p>
+        
+        <!-- Current Status -->
+        <div class="test-section">
+            <h2>📊 Trạng thái hiện tại</h2>
+            <div id="current-status" class="status">
+                <i class="fas fa-spinner fa-spin"></i> Đang kiểm tra...
+            </div>
+            <button class="btn info" onclick="checkStatus()">
+                <i class="fas fa-sync-alt"></i>
+                Kiểm tra lại
+            </button>
+        </div>
+
+        <!-- Maintenance Control -->
+        <div class="test-section">
+            <h2>⚙️ Điều khiển chế độ bảo trì</h2>
+            
+            <div class="form-group">
+                <label>Thông báo bảo trì:</label>
+                <textarea id="maintenance-message" placeholder="Nhập thông báo hiển thị cho người dùng...">Chúng tôi đang thực hiện bảo trì hệ thống. Vui lòng quay lại sau.</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Thời gian dự kiến hoàn thành:</label>
+                <input type="text" id="maintenance-time" placeholder="VD: 2 giờ, 30 phút, 1 ngày...">
+            </div>
+            
+            <div class="form-group">
+                <label>Email liên hệ:</label>
+                <input type="email" id="contact-email" placeholder="admin@example.com" value="admin@example.com">
+            </div>
+            
+            <button class="btn" onclick="enableMaintenance()">
+                <i class="fas fa-tools"></i>
+                Bật chế độ bảo trì
+            </button>
+            
+            <button class="btn success" onclick="disableMaintenance()">
+                <i class="fas fa-check"></i>
+                Tắt chế độ bảo trì
+            </button>
+        </div>
+
+        <!-- Test Links -->
+        <div class="test-section">
+            <h2>🔗 Test các trang</h2>
+            <p>Kiểm tra các trang khi bật chế độ bảo trì:</p>
+            
+            <a href="/" class="btn info" target="_blank">
+                <i class="fas fa-home"></i>
+                Trang chủ
+            </a>
+            
+            <a href="/admin" class="btn info" target="_blank">
+                <i class="fas fa-tachometer-alt"></i>
+                Admin Dashboard
+            </a>
+            
+            <a href="/api/download/info?url=https://youtube.com/watch?v=test" class="btn info" target="_blank">
+                <i class="fas fa-download"></i>
+                API Download
+            </a>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="test-section">
+            <h2>⚡ Thao tác nhanh</h2>
+            
+            <button class="btn" onclick="quickMaintenance('30 phút')">
+                <i class="fas fa-clock"></i>
+                Bảo trì 30 phút
+            </button>
+            
+            <button class="btn" onclick="quickMaintenance('2 giờ')">
+                <i class="fas fa-clock"></i>
+                Bảo trì 2 giờ
+            </button>
+            
+            <button class="btn" onclick="quickMaintenance('1 ngày')">
+                <i class="fas fa-clock"></i>
+                Bảo trì 1 ngày
+            </button>
+        </div>
+
+        <!-- Maintenance Preview -->
+        <div class="test-section">
+            <h2>👀 Xem trước trang bảo trì</h2>
+            <p>Xem trước trang bảo trì sẽ hiển thị cho người dùng:</p>
+            
+            <button class="btn info" onclick="previewMaintenance()">
+                <i class="fas fa-eye"></i>
+                Xem trước
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Check current maintenance status
+        async function checkStatus() {
+            const statusDiv = document.getElementById('current-status');
+            statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang kiểm tra...';
+            
+            try {
+                const response = await fetch('/api/admin/settings');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const settings = data.data;
+                    if (settings.maintenance_mode) {
+                        statusDiv.innerHTML = '<i class="fas fa-tools"></i> Chế độ bảo trì ĐANG BẬT';
+                        statusDiv.className = 'status active';
+                    } else {
+                        statusDiv.innerHTML = '<i class="fas fa-check"></i> Chế độ bảo trì ĐANG TẮT';
+                        statusDiv.className = 'status inactive';
+                    }
+                } else {
+                    statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Lỗi khi kiểm tra';
+                    statusDiv.className = 'status inactive';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Lỗi kết nối';
+                statusDiv.className = 'status inactive';
+            }
+        }
+
+        // Enable maintenance mode
+        async function enableMaintenance() {
+            const message = document.getElementById('maintenance-message').value;
+            const time = document.getElementById('maintenance-time').value;
+            const email = document.getElementById('contact-email').value;
+            
+            const settings = {
+                maintenance_mode: true,
+                maintenance_message: message,
+                maintenance_estimated_time: time,
+                contact_email: email
+            };
+            
+            try {
+                const response = await fetch('/api/admin/settings', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ settings })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ Chế độ bảo trì đã được BẬT!');
+                    checkStatus();
+                } else {
+                    alert('❌ Lỗi khi bật chế độ bảo trì');
+                }
+            } catch (error) {
+                alert('❌ Lỗi kết nối: ' + error.message);
+            }
+        }
+
+        // Disable maintenance mode
+        async function disableMaintenance() {
+            const settings = {
+                maintenance_mode: false
+            };
+            
+            try {
+                const response = await fetch('/api/admin/settings', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ settings })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ Chế độ bảo trì đã được TẮT!');
+                    checkStatus();
+                } else {
+                    alert('❌ Lỗi khi tắt chế độ bảo trì');
+                }
+            } catch (error) {
+                alert('❌ Lỗi kết nối: ' + error.message);
+            }
+        }
+
+        // Quick maintenance with predefined time
+        async function quickMaintenance(time) {
+            document.getElementById('maintenance-time').value = time;
+            await enableMaintenance();
+        }
+
+        // Preview maintenance page
+        function previewMaintenance() {
+            const message = document.getElementById('maintenance-message').value;
+            const time = document.getElementById('maintenance-time').value;
+            const email = document.getElementById('contact-email').value;
+            
+            // Enable maintenance first
+            enableMaintenance().then(() => {
+                // Open new tab to see maintenance page
+                setTimeout(() => {
+                    window.open('/', '_blank');
+                }, 1000);
+            });
+        }
+
+        // Load current settings
+        async function loadCurrentSettings() {
+            try {
+                const response = await fetch('/api/admin/settings');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const settings = data.data;
+                    document.getElementById('maintenance-message').value = settings.maintenance_message || '';
+                    document.getElementById('maintenance-time').value = settings.maintenance_estimated_time || '';
+                    document.getElementById('contact-email').value = settings.contact_email || '';
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            checkStatus();
+            loadCurrentSettings();
+        });
+    </script>
+</body>
+</html>

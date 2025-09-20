@@ -1,230 +1,332 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const router = express.Router();
+const fs = require('fs').promises;
 const path = require('path');
-const {
-  saveAdminData,
-  listAdminData,
-  getAdminData,
-  deleteAdminData
-} = require(path.join('..', 'utils', 'adminStorage'));
+const router = express.Router();
 
-// Middleware xác thực admin
-const authenticateAdmin = (req, res, next) => {
-  try {
-    const token = req.headers.authorization?.split(' ')[1];
+// Đường dẫn đến file admin.json
+const ADMIN_FILE = path.join(__dirname, '..', 'data', 'admin.json');
+
+// Helper function để đọc dữ liệu admin
+async function readAdminData() {
+    try {
+        const data = await fs.readFile(ADMIN_FILE, 'utf8');
+        return JSON.parse(data);
+    } catch (error) {
+        console.error('Error reading admin data:', error);
+        return null;
+    }
+}
+
+// Helper function để ghi dữ liệu admin
+async function writeAdminData(data) {
+    try {
+        await fs.writeFile(ADMIN_FILE, JSON.stringify(data, null, 2));
+        return true;
+    } catch (error) {
+        console.error('Error writing admin data:', error);
+        return false;
+    }
+}
+
+// Helper function để log hoạt động
+async function logActivity(type, data) {
+    const adminData = await readAdminData();
+    if (!adminData) return;
+
+    const logEntry = {
+        timestamp: new Date().toISOString(),
+        type: type,
+        data: data,
+        ip: data.ip || 'unknown'
+    };
+
+    adminData.logs[`${type}_logs`].push(logEntry);
     
-    if (!token) {
-      return res.status(401).json({ error: 'Không có token!' });
+    // Giới hạn số lượng logs (giữ lại 1000 logs gần nhất)
+    if (adminData.logs[`${type}_logs`].length > 1000) {
+        adminData.logs[`${type}_logs`] = adminData.logs[`${type}_logs`].slice(-1000);
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default-secret');
-    
-    if (decoded.role !== 'admin') {
-      return res.status(403).json({ error: 'Không có quyền truy cập!' });
-    }
+    await writeAdminData(adminData);
+}
 
-    req.user = decoded;
+// Middleware để ghi log truy cập
+router.use((req, res, next) => {
+    const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
+    // Ghi log bất đồng bộ để không block request
+    logActivity('access', {
+        ip: clientIP,
+        method: req.method,
+        url: req.url,
+        userAgent: req.get('User-Agent')
+    }).catch(err => {
+        console.error('Error logging access:', err);
+    });
     next();
-  } catch (error) {
-    res.status(401).json({ error: 'Token không hợp lệ!' });
-  }
-};
-
-// Dashboard stats
-router.get('/stats', authenticateAdmin, (req, res) => {
-  try {
-    // Thống kê cơ bản (có thể mở rộng với database)
-    const stats = {
-      totalDownloads: 0,
-      todayDownloads: 0,
-      totalUsers: 0,
-      systemStatus: 'Online',
-      lastUpdated: new Date().toLocaleString('vi-VN')
-    };
-
-    res.json({
-      success: true,
-      data: stats
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi lấy thống kê!'
-    });
-  }
 });
 
-// System info
-router.get('/system', authenticateAdmin, (req, res) => {
-  try {
-    const mem = process.memoryUsage();
-    const systemInfo = {
-      nodeVersion: process.version,
-      platform: process.platform,
-      environment: process.env.NODE_ENV || 'development',
-      timestamp: new Date().toISOString(),
-      // Numbers (bytes)
-      memoryUsage: {
-        rss: mem.rss,
-        heapTotal: mem.heapTotal,
-        heapUsed: mem.heapUsed,
-        external: mem.external
-      },
-      // Number (seconds)
-      uptime: Math.floor(process.uptime())
-    };
+// API lấy thống kê tổng quan
+router.get('/stats', async (req, res) => {
+    try {
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
 
-    res.json({
-      success: true,
-      data: systemInfo
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi lấy thông tin hệ thống!'
-    });
-  }
-});
+        // Cập nhật thời gian cuối
+        adminData.stats.last_updated = new Date().toISOString();
+        await writeAdminData(adminData);
 
-// Update settings
-router.post('/settings', authenticateAdmin, (req, res) => {
-  try {
-    const { maxFileSize, allowedFormats, rateLimit } = req.body;
-    
-    // Cập nhật cài đặt (có thể lưu vào database)
-    const settings = {
-      maxFileSize: maxFileSize || 100,
-      allowedFormats: allowedFormats || ['mp4', 'mp3'],
-      rateLimit: rateLimit || 100,
-      updatedAt: new Date().toLocaleString('vi-VN'),
-      updatedBy: req.user.username
-    };
-
-    res.json({
-      success: true,
-      message: 'Cập nhật cài đặt thành công!',
-      data: settings
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi cập nhật cài đặt!'
-    });
-  }
-});
-
-// Get settings
-router.get('/settings', authenticateAdmin, (req, res) => {
-  try {
-    const settings = {
-      maxFileSize: 100,
-      allowedFormats: ['mp4', 'mp3'],
-      rateLimit: 100,
-      lastUpdated: new Date().toLocaleString('vi-VN')
-    };
-
-    res.json({
-      success: true,
-      data: settings
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi lấy cài đặt!'
-    });
-  }
-});
-
-// Get admin profile
-router.get('/profile', authenticateAdmin, (req, res) => {
-  try {
-    const profile = {
-      username: req.user.username,
-      role: req.user.role,
-      lastLogin: new Date().toLocaleString('vi-VN'),
-      permissions: ['dashboard', 'settings', 'system', 'change-password']
-    };
-
-    res.json({
-      success: true,
-      data: profile
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi lấy thông tin profile!'
-    });
-  }
-});
-
-// Logout admin
-router.post('/logout', authenticateAdmin, (req, res) => {
-  try {
-    // Trong thực tế có thể thêm token vào blacklist
-    res.json({
-      success: true,
-      message: 'Đăng xuất thành công!'
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: 'Có lỗi xảy ra khi đăng xuất!'
-    });
-  }
-});
-
-module.exports = router;
-
-// Admin data storage APIs
-// Save data (JSON) with type and optional meta
-router.post('/data', authenticateAdmin, (req, res) => {
-  try {
-    const { type, data, meta } = req.body || {};
-    if (!data) {
-      return res.status(400).json({ success: false, error: 'Thiếu data để lưu!' });
+        res.json({
+            success: true,
+            data: adminData.stats
+        });
+    } catch (error) {
+        console.error('Error getting stats:', error);
+        res.status(500).json({ error: 'Lỗi server khi lấy thống kê' });
     }
-    const result = saveAdminData(type || 'general', data, meta || {});
-    res.json({ success: true, message: 'Lưu thành công', data: result });
-  } catch (error) {
-    res.status(500).json({ success: false, error: 'Không thể lưu data!' });
-  }
 });
 
-// List data (optionally by type)
-router.get('/data', authenticateAdmin, (req, res) => {
-  try {
-    const { type } = req.query;
-    const items = listAdminData(type);
-    res.json({ success: true, data: items });
-  } catch (error) {
-    res.status(500).json({ success: false, error: 'Không thể lấy danh sách data!' });
-  }
+// API lấy logs
+router.get('/logs/:type', async (req, res) => {
+    try {
+        const { type } = req.params;
+        const { limit = 50, offset = 0 } = req.query;
+        
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        const logs = adminData.logs[`${type}_logs`] || [];
+        const paginatedLogs = logs
+            .slice(-limit - offset, -offset)
+            .reverse();
+
+        res.json({
+            success: true,
+            data: paginatedLogs,
+            total: logs.length,
+            limit: parseInt(limit),
+            offset: parseInt(offset)
+        });
+    } catch (error) {
+        console.error('Error getting logs:', error);
+        res.status(500).json({ error: 'Lỗi server khi lấy logs' });
+    }
 });
 
-// Get one record
-router.get('/data/:id', authenticateAdmin, (req, res) => {
-  try {
-    const { id } = req.params;
-    const { type } = req.query;
-    const item = getAdminData(id, type);
-    if (!item) return res.status(404).json({ success: false, error: 'Không tìm thấy!' });
-    res.json({ success: true, data: item });
-  } catch (error) {
-    res.status(500).json({ success: false, error: 'Không thể lấy data!' });
-  }
+// API cập nhật cài đặt
+router.put('/settings', async (req, res) => {
+    try {
+        const { settings } = req.body;
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        adminData.settings = { ...adminData.settings, ...settings };
+        adminData.settings.last_updated = new Date().toISOString();
+
+        await writeAdminData(adminData);
+        
+        // Cập nhật chế độ bảo trì nếu có thay đổi
+        if (settings.maintenance_mode !== undefined) {
+            try {
+                const { setMaintenanceStatus } = require('../middleware/simple-maintenance');
+                await setMaintenanceStatus({
+                    enabled: settings.maintenance_mode,
+                    message: settings.maintenance_message || adminData.settings.maintenance_message,
+                    estimated_time: settings.maintenance_estimated_time || adminData.settings.maintenance_estimated_time,
+                    contact_email: settings.contact_email || adminData.settings.contact_email
+                });
+            } catch (error) {
+                console.error('Error updating maintenance mode:', error);
+                // Không throw error để không làm fail toàn bộ request
+            }
+        }
+        
+        // Log thay đổi cài đặt
+        await logActivity('admin', {
+            action: 'settings_updated',
+            changes: settings,
+            ip: req.ip
+        });
+
+        res.json({
+            success: true,
+            message: 'Cài đặt đã được cập nhật'
+        });
+    } catch (error) {
+        console.error('Error updating settings:', error);
+        res.status(500).json({ error: 'Lỗi server khi cập nhật cài đặt' });
+    }
 });
 
-// Delete one record
-router.delete('/data/:id', authenticateAdmin, (req, res) => {
-  try {
-    const { id } = req.params;
-    const { type } = req.query;
-    const ok = deleteAdminData(id, type);
-    if (!ok) return res.status(404).json({ success: false, error: 'Không tìm thấy!' });
-    res.json({ success: true, message: 'Đã xóa!' });
-  } catch (error) {
-    res.status(500).json({ success: false, error: 'Không thể xóa data!' });
-  }
+// API lấy cài đặt
+router.get('/settings', async (req, res) => {
+    try {
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        res.json({
+            success: true,
+            data: adminData.settings
+        });
+    } catch (error) {
+        console.error('Error getting settings:', error);
+        res.status(500).json({ error: 'Lỗi server khi lấy cài đặt' });
+    }
 });
 
+// API lấy thông tin hệ thống
+router.get('/system', async (req, res) => {
+    try {
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        const uptime = process.uptime();
+        const memoryUsage = process.memoryUsage();
+        
+        // Cập nhật thông tin hệ thống
+        const systemInfo = {
+            ...adminData.system,
+            uptime: uptime,
+            uptime_formatted: formatUptime(uptime),
+            memory_usage: {
+                rss: Math.round(memoryUsage.rss / 1024 / 1024), // MB
+                heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024), // MB
+                heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024), // MB
+                external: Math.round(memoryUsage.external / 1024 / 1024), // MB
+                arrayBuffers: Math.round(memoryUsage.arrayBuffers / 1024 / 1024) // MB
+            },
+            node_version: process.version,
+            platform: process.platform,
+            arch: process.arch,
+            pid: process.pid,
+            cpu_usage: process.cpuUsage(),
+            timestamp: new Date().toISOString(),
+            start_time: adminData.system.start_time || new Date().toISOString()
+        };
+
+        // Cập nhật lại admin data với thông tin mới
+        adminData.system = {
+            ...adminData.system,
+            uptime: uptime,
+            memory_usage: memoryUsage.rss,
+            node_version: process.version,
+            last_updated: new Date().toISOString()
+        };
+        
+        await writeAdminData(adminData);
+
+        res.json({
+            success: true,
+            data: systemInfo
+        });
+    } catch (error) {
+        console.error('Error getting system info:', error);
+        res.status(500).json({ error: 'Lỗi server khi lấy thông tin hệ thống' });
+    }
+});
+
+// Helper function để format uptime
+function formatUptime(seconds) {
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    
+    if (days > 0) {
+        return `${days}d ${hours}h ${minutes}m ${secs}s`;
+    } else if (hours > 0) {
+        return `${hours}h ${minutes}m ${secs}s`;
+    } else if (minutes > 0) {
+        return `${minutes}m ${secs}s`;
+    } else {
+        return `${secs}s`;
+    }
+}
+
+// API xóa logs cũ
+router.delete('/logs/:type', async (req, res) => {
+    try {
+        const { type } = req.params;
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        adminData.logs[`${type}_logs`] = [];
+        await writeAdminData(adminData);
+
+        await logActivity('admin', {
+            action: 'logs_cleared',
+            log_type: type,
+            ip: req.ip
+        });
+
+        res.json({
+            success: true,
+            message: `Đã xóa tất cả ${type} logs`
+        });
+    } catch (error) {
+        console.error('Error clearing logs:', error);
+        res.status(500).json({ error: 'Lỗi server khi xóa logs' });
+    }
+});
+
+// API reset thống kê
+router.post('/reset-stats', async (req, res) => {
+    try {
+        const adminData = await readAdminData();
+        if (!adminData) {
+            return res.status(500).json({ error: 'Không thể đọc dữ liệu admin' });
+        }
+
+        // Reset stats nhưng giữ logs
+        adminData.stats = {
+            total_downloads: 0,
+            total_visits: 0,
+            total_errors: 0,
+            platforms: {
+                youtube: 0,
+                tiktok: 0,
+                instagram: 0,
+                facebook: 0,
+                twitter: 0,
+                soundcloud: 0
+            },
+            daily_stats: {},
+            hourly_stats: {},
+            last_updated: new Date().toISOString()
+        };
+
+        await writeAdminData(adminData);
+
+        await logActivity('admin', {
+            action: 'stats_reset',
+            ip: req.ip
+        });
+
+        res.json({
+            success: true,
+            message: 'Thống kê đã được reset'
+        });
+    } catch (error) {
+        console.error('Error resetting stats:', error);
+        res.status(500).json({ error: 'Lỗi server khi reset thống kê' });
+    }
+});
+
+// Export functions để sử dụng trong các routes khác
+module.exports = {
+    router,
+    logActivity,
+    readAdminData,
+    writeAdminData
+};
