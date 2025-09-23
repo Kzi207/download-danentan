@@ -471,6 +471,7 @@ function showVideoResults(mediaInfo) {
             <div class="media-info-header">
                 <div class="media-info-basic">
                     <h4>${mediaInfo.title || 'Không có tiêu đề'}</h4>
+                    ${mediaInfo.title ? `<button class="btn-secondary copy-title-btn" data-title="${encodeURIComponent(mediaInfo.title)}"><i class="fas fa-copy"></i> Copy tiêu đề</button>` : ''}
                     <p class="author">👤 <strong>Tác giả:</strong> ${mediaInfo.author || 'Không có tác giả'}</p>
                     ${mediaInfo.unique_id ? `<p class="username">🔖 <strong>Username:</strong> @${mediaInfo.unique_id}</p>` : ''}
                     <p class="source">🌐 <strong>Nguồn:</strong> ${mediaInfo.source || 'Không xác định'}</p>
@@ -595,6 +596,17 @@ function showVideoResults(mediaInfo) {
 
     resultContent.innerHTML = content;
     resultSection.style.display = 'block';
+
+    // Gán sự kiện copy tiêu đề sau khi render
+    setTimeout(() => {
+        document.querySelectorAll('.copy-title-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const raw = btn.getAttribute('data-title') || '';
+                const decoded = raw ? decodeURIComponent(raw) : '';
+                copyTitle(decoded);
+            });
+        });
+    }, 0);
 
     // Thêm event listener cho video để xử lý lỗi và controls
     setTimeout(() => {
@@ -896,6 +908,7 @@ function showImageResults(mediaInfo) {
             <div class="media-info-header">
                 <div class="media-info-basic">
                     <h4>${mediaInfo.title || 'Không có tiêu đề'}</h4>
+                    ${mediaInfo.title ? `<button class="btn-secondary copy-title-btn" data-title="${encodeURIComponent(mediaInfo.title)}"><i class="fas fa-copy"></i> Copy tiêu đề</button>` : ''}
                     <p class="author">👤 <strong>Tác giả:</strong> ${mediaInfo.author || 'Không có tác giả'}</p>
                     ${mediaInfo.unique_id ? `<p class="username">🔖 <strong>Username:</strong> @${mediaInfo.unique_id}</p>` : ''}
                     <p class="source">🌐 <strong>Nguồn:</strong> ${mediaInfo.source || 'Không xác định'}</p>
@@ -990,6 +1003,17 @@ function showImageResults(mediaInfo) {
 
     resultContent.innerHTML = content;
     resultSection.style.display = 'block';
+
+    // Gán sự kiện copy tiêu đề sau khi render
+    setTimeout(() => {
+        document.querySelectorAll('.copy-title-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const raw = btn.getAttribute('data-title') || '';
+                const decoded = raw ? decodeURIComponent(raw) : '';
+                copyTitle(decoded);
+            });
+        });
+    }, 0);
 }
 
 // Tải video về máy
@@ -1325,6 +1349,39 @@ function copyDownloadLink(link) {
     });
 }
 
+// Copy media title to clipboard
+function copyTitle(text) {
+    try {
+        const normalized = String(text || '').trim();
+        if (!normalized) {
+            showToast('Không có tiêu đề để sao chép!');
+            return;
+        }
+        navigator.clipboard.writeText(normalized).then(() => {
+            showToast('Đã sao chép tiêu đề vào clipboard!');
+        }).catch(() => {
+            // Fallback textarea
+            const textarea = document.createElement('textarea');
+            textarea.value = normalized;
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-1000px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép tiêu đề vào clipboard!');
+            } catch (_) {
+                showToast('Không thể sao chép tiêu đề!');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        });
+    } catch (e) {
+        showToast('Không thể sao chép tiêu đề!');
+    }
+}
+
 // Format file size
 function formatFileSize(bytes) {
     if (bytes === 0) return '0 Bytes';
@@ -1393,6 +1450,7 @@ function showAudioResults(mediaInfo) {
                         </div>
                         <div class="audio-info">
                             <h3>${mediaInfo.title || 'Không có tiêu đề'}</h3>
+                            ${mediaInfo.title ? `<button class="btn-secondary copy-title-btn" data-title="${encodeURIComponent(mediaInfo.title)}"><i class="fas fa-copy"></i> Copy tiêu đề</button>` : ''}
                             <p class="author">👤 ${mediaInfo.author || 'Không có tác giả'}</p>
                             <p class="duration">⏱️ ${formatDuration(mediaInfo.duration || 0)}</p>
                         </div>

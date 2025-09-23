@@ -159,6 +159,8 @@ header {
 main {
     margin-top: 80px;
     padding: 2rem;
+    width: 100%;
+    overflow-x: hidden;
 }
 
 .hero {
@@ -976,6 +978,9 @@ main {
     max-width: 600px;
     height: auto;
     border-radius: 12px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .video-info {
@@ -1171,6 +1176,42 @@ main {
     object-fit: contain;
     border-radius: 8px;
     box-shadow: 0 4px 12px var(--shadow-color);
+}
+
+/* Stabilize layout: prevent content shifts */
+img, video { 
+    max-width: 100%;
+    height: auto;
+}
+
+/* Reduce motion if user prefers */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Responsive nav wrapping for very small screens */
+@media (max-width: 360px) {
+    .nav ul {
+        gap: 0.25rem;
+        flex-wrap: wrap;
+    }
+    .nav a {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+}
+
+/* Compact copy-title buttons */
+.copy-title-btn {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+    border-radius: 8px;
+    margin: 0.25rem 0 0.5rem 0;
 }
 
 /* Media Info Footer */
