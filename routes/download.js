@@ -119,17 +119,17 @@ function detectPlatform(url) {
 
 // Platform-specific API endpoints
 const PLATFORM_APIS = {
-  tiktok: 'https://adidaphat.site/dowall?url=',
-  youtube: 'https://adidaphat.site/dowall?url=',
-  instagram: 'https://adidaphat.site/dowall?url=',
-  facebook: 'hhttps://adidaphat.site/dowall?url=',
-  twitter: 'https://adidaphat.site/dowall?url=',
-  pinterest: 'https://adidaphat.site/dowall?url=',
-  snapchat: 'https://adidaphat.site/dowall?url=',
-  vimeo: 'https://adidaphat.site/dowall?url=',
-  dailymotion: 'https://adidaphat.site/dowall?url=',
-  twitch: 'https://adidaphat.site/dowall?url=',
-  soundcloud: 'https://adidaphat.site/dowall?url=' 
+  tiktok: 'https://adidaphat.site/dowall?url',
+  youtube: 'https://adidaphat.site/dowall?url',
+  instagram: 'https://adidaphat.site/dowall?url',
+  facebook: 'hhttps://adidaphat.site/dowall?url',
+  twitter: 'https://adidaphat.site/dowall?url',
+  pinterest: 'https://adidaphat.site/dowall?url',
+  snapchat: 'https://adidaphat.site/dowall?url',
+  vimeo: 'https://adidaphat.site/dowall?url',
+  dailymotion: 'https://adidaphat.site/dowall?url',
+  twitch: 'https://adidaphat.site/dowall?url',
+  soundcloud: 'https://adidaphat.site/dowall?url' 
 }
 // Platform icons and names
 const PLATFORM_INFO = {
