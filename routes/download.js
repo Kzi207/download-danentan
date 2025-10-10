@@ -119,17 +119,17 @@ function detectPlatform(url) {
 
 // Platform-specific API endpoints
 const PLATFORM_APIS = {
-  tiktok: 'https://niio-team.onrender.com/downr',
-  youtube: 'https://niio-team.onrender.com/downr',
-  instagram: 'https://niio-team.onrender.com/downr',
-  facebook: 'https://niio-team.onrender.com/downr',
-  twitter: 'https://niio-team.onrender.com/downr',
-  pinterest: 'https://niio-team.onrender.com/downr',
-  snapchat: 'https://niio-team.onrender.com/downr',
-  vimeo: 'https://niio-team.onrender.com/downr',
-  dailymotion: 'https://niio-team.onrender.com/downr',
-  twitch: 'https://niio-team.onrender.com/downr',
-  soundcloud: 'https://niio-team.onrender.com/downr' 
+  tiktok: 'https://adidaphat.site/dowall?url=',
+  youtube: 'https://adidaphat.site/dowall?url=',
+  instagram: 'https://adidaphat.site/dowall?url=',
+  facebook: 'hhttps://adidaphat.site/dowall?url=',
+  twitter: 'https://adidaphat.site/dowall?url=',
+  pinterest: 'https://adidaphat.site/dowall?url=',
+  snapchat: 'https://adidaphat.site/dowall?url=',
+  vimeo: 'https://adidaphat.site/dowall?url=',
+  dailymotion: 'https://adidaphat.site/dowall?url=',
+  twitch: 'https://adidaphat.site/dowall?url=',
+  soundcloud: 'https://adidaphat.site/dowall?url=' 
 }
 // Platform icons and names
 const PLATFORM_INFO = {
